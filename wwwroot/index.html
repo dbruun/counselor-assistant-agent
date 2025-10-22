@@ -171,8 +171,71 @@
         }
 
         .message-text {
-            white-space: pre-wrap;
             word-wrap: break-word;
+            line-height: 1.6;
+        }
+
+        .message-text a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.2s;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .message-text a:hover {
+            background: #667eea;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .message.user .message-text a {
+            color: #ffffff;
+            border-bottom-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .message.user .message-text a:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .citation-ref {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 0 2px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .citation-ref:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.4);
+        }
+
+        .sources-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 2px solid #e1e5e9;
+            font-size: 0.9em;
+        }
+
+        .sources-section strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .source-link {
+            display: block;
+            padding: 6px 0;
+            color: #555;
         }
 
         .message-avatar {
@@ -653,10 +716,10 @@
             const content = document.createElement('div');
             content.className = 'message-content';
             
-            // Create message text with proper formatting
+            // Create message text with proper formatting and clickable links
             const messageText = document.createElement('div');
             messageText.className = 'message-text';
-            messageText.textContent = message.content;
+            messageText.innerHTML = formatMessageContent(message.content);
             
             content.appendChild(messageText);
             messageDiv.appendChild(avatar);
@@ -664,6 +727,66 @@
             
             messagesContainer.appendChild(messageDiv);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function formatMessageContent(text) {
+            // Escape HTML to prevent XSS
+            const escapeHtml = (str) => {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            };
+            
+            let formatted = escapeHtml(text);
+            
+            // Convert markdown-style links [[num]](url) to clickable citation badges
+            formatted = formatted.replace(/\[\[(\d+)\]\]\(([^)]+)\)/g, 
+                '<a href="$2" target="_blank" rel="noopener noreferrer" class="citation-ref">[$1]</a>');
+            
+            // Convert standalone citation markers [[num]] to styled badges
+            formatted = formatted.replace(/\[\[(\d+)\]\]/g, '<span class="citation-ref">[$1]</span>');
+            
+            // Convert markdown links [text](url) to clickable links
+            formatted = formatted.replace(/\[([^\]]+)\]\(([^)]+)\)/g, 
+                '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            
+            // Convert plain URLs to clickable links
+            formatted = formatted.replace(/(https?:\/\/[^\s<]+)/g, 
+                '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+            
+            // Convert **bold** to <strong>
+            formatted = formatted.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            
+            // Convert *italic* to <em>
+            formatted = formatted.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            
+            // Convert newlines to <br>, but wrap Sources section in a div
+            const lines = formatted.split('\n');
+            let inSourcesSection = false;
+            let result = [];
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                
+                if (line.includes('<strong>Sources:</strong>')) {
+                    inSourcesSection = true;
+                    result.push('<div class="sources-section">');
+                    result.push(line);
+                } else if (inSourcesSection && line.trim() === '') {
+                    result.push('</div>');
+                    inSourcesSection = false;
+                } else if (inSourcesSection) {
+                    result.push('<div class="source-link">' + line + '</div>');
+                } else {
+                    result.push(line);
+                }
+            }
+            
+            if (inSourcesSection) {
+                result.push('</div>');
+            }
+            
+            return result.join('<br>');
         }
     </script>
 </body>

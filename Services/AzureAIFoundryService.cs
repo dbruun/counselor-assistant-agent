@@ -152,7 +152,10 @@ namespace AzureAIFoundryChat.Services
                         if (contentItem is MessageTextContent textItem)
                         {
                             _logger.LogInformation("Successfully retrieved agent response");
-                            return textItem.Text;
+                            
+                            // Process the text to convert citations to clickable links
+                            string processedText = ProcessTextWithCitations(textItem, agentsClient);
+                            return processedText;
                         }
                     }
                 }
@@ -164,6 +167,102 @@ namespace AzureAIFoundryChat.Services
                 _logger.LogError(ex, "Failed to call Azure AI Foundry agent");
                 throw;
             }
+        }
+
+        private string ProcessTextWithCitations(MessageTextContent textContent, PersistentAgentsClient agentsClient)
+        {
+            string text = textContent.Text;
+            
+            // Check if there are any annotations (citations/references)
+            if (textContent.Annotations != null && textContent.Annotations.Count > 0)
+            {
+                _logger.LogInformation("Processing {Count} annotations/citations", textContent.Annotations.Count);
+                
+                var citations = new List<(string marker, string fileId, string fileName, string? url)>();
+                
+                foreach (var annotation in textContent.Annotations)
+                {
+                    if (annotation is MessageTextFileCitationAnnotation fileCitation)
+                    {
+                        string citationMarker = fileCitation.Text;
+                        string fileId = fileCitation.FileId;
+                        string fileName = fileId; // Default to fileId
+                        
+                        // Try to get the actual file name from the agent
+                        try
+                        {
+                            var fileResponse = agentsClient.Files.GetFile(fileId);
+                            if (fileResponse != null && fileResponse.Value != null)
+                            {
+                                fileName = fileResponse.Value.Filename ?? fileId;
+                                _logger.LogInformation("Retrieved file name: {FileName} for FileId: {FileId}", fileName, fileId);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Could not retrieve file name for FileId: {FileId}", fileId);
+                        }
+                        
+                        _logger.LogInformation("Found citation: Marker={Marker}, FileId={FileId}, FileName={FileName}", citationMarker, fileId, fileName);
+                        
+                        // Try to construct a URL from the file ID
+                        string? url = fileId.StartsWith("http") ? fileId : null;
+                        
+                        citations.Add((citationMarker, fileId, fileName, url));
+                    }
+                }
+                
+                // Replace citation markers with numbered links
+                int citationNum = 1;
+                var citationMap = new Dictionary<string, int>();
+                
+                foreach (var citation in citations)
+                {
+                    if (!citationMap.ContainsKey(citation.marker))
+                    {
+                        citationMap[citation.marker] = citationNum;
+                        
+                        if (citation.url != null)
+                        {
+                            // Replace with markdown link
+                            text = text.Replace(citation.marker, $" [[{citationNum}]]({citation.url})");
+                        }
+                        else
+                        {
+                            // Replace with styled reference
+                            text = text.Replace(citation.marker, $" [[{citationNum}]]");
+                        }
+                        
+                        citationNum++;
+                    }
+                }
+                
+                // Add sources section at the bottom
+                if (citations.Any())
+                {
+                    text += "\n\n**Sources:**\n";
+                    citationNum = 1;
+                    
+                    var uniqueCitations = citations
+                        .GroupBy(c => c.marker)
+                        .Select(g => g.First());
+                    
+                    foreach (var citation in uniqueCitations)
+                    {
+                        if (citation.url != null)
+                        {
+                            text += $"{citationNum}. [{citation.fileName}]({citation.url})\n";
+                        }
+                        else
+                        {
+                            text += $"{citationNum}. {citation.fileName}\n";
+                        }
+                        citationNum++;
+                    }
+                }
+            }
+            
+            return text;
         }
 
         private string BuildMessageWithContext(string userMessage, UserDemographics? demographics)
