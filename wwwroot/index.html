@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure AI Foundry Chat - Vocational Rehabilitation Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 1200px;
+            height: 80vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: #f8f9ff;
+            padding: 30px;
+            border-right: 1px solid #e1e5e9;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #5a6fd8;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: #667eea;
+            color: white;
+            padding: 20px 30px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.ai .message-content {
+            background: white;
+            color: #333;
+            border: 2px solid #e1e5e9;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-text {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 14px;
+        }
+
+        .message.user .message-avatar {
+            background: #764ba2;
+        }
+
+        .message.ai .message-avatar {
+            background: #667eea;
+        }
+
+        .chat-input {
+            padding: 20px;
+            border-top: 1px solid #e1e5e9;
+            background: white;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 25px;
+            font-size: 16px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            padding: 15px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .send-btn:hover {
+            background: #5a6fd8;
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-size: 18px;
+        }
+
+        .demographics-card {
+            background: #e8f2ff;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .demographics-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .demographics-info {
+            display: grid;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .demographics-info .info-item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .demographics-info .info-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .demographics-info .info-value {
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: 100vh;
+                width: 100%;
+                border-radius: 0;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 40vh;
+                border-right: none;
+                border-bottom: 1px solid #e1e5e9;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>Your Information</h2>
+            <form id="demographicsForm">
+                <div class="form-group">
+                    <label for="name">Name *</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="age">Age</label>
+                    <input type="number" id="age" name="age" min="16" max="100">
+                </div>
+
+                <div class="form-group">
+                    <label for="gender">Gender</label>
+                    <select id="gender" name="gender">
+                        <option value="">Select...</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="non-binary">Non-binary</option>
+                        <option value="prefer-not-to-say">Prefer not to say</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" name="location" placeholder="City, State">
+                </div>
+
+                <div class="form-group">
+                    <label for="education">Education Level</label>
+                    <select id="education" name="education">
+                        <option value="">Select...</option>
+                        <option value="high-school">High School</option>
+                        <option value="some-college">Some College</option>
+                        <option value="associates">Associate's Degree</option>
+                        <option value="bachelors">Bachelor's Degree</option>
+                        <option value="masters">Master's Degree</option>
+                        <option value="doctorate">Doctorate</option>
+                        <option value="trade-school">Trade/Technical School</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="employment">Employment Status</label>
+                    <select id="employment" name="employment">
+                        <option value="">Select...</option>
+                        <option value="employed">Employed</option>
+                        <option value="unemployed">Unemployed</option>
+                        <option value="student">Student</option>
+                        <option value="retired">Retired</option>
+                        <option value="disabled">Unable to work</option>
+                        <option value="seeking">Seeking employment</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="vocationalGoals">Vocational Goals *</label>
+                    <textarea id="vocationalGoals" name="vocationalGoals" required placeholder="Describe your career goals and aspirations..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Functional Considerations</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="mobility" name="functionalLimitations" value="mobility">
+                            <label for="mobility">Mobility</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="vision" name="functionalLimitations" value="vision">
+                            <label for="vision">Vision</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="hearing" name="functionalLimitations" value="hearing">
+                            <label for="hearing">Hearing</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cognitive" name="functionalLimitations" value="cognitive">
+                            <label for="cognitive">Cognitive</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="selfcare" name="functionalLimitations" value="self-care">
+                            <label for="selfcare">Self-care</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="communication" name="functionalLimitations" value="communication">
+                            <label for="communication">Communication</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="relevantCodes">Relevant Codes</label>
+                    <input type="text" id="relevantCodes" name="relevantCodes" placeholder="ICD-10, CPT codes, etc. (comma-separated)">
+                </div>
+
+                <button type="submit" class="btn">Start Chat</button>
+            </form>
+
+            <div id="demographicsCard" class="demographics-card" style="display: none;">
+                <h3>Your Profile</h3>
+                <div id="demographicsInfo" class="demographics-info"></div>
+                <button type="button" class="btn" onclick="editDemographics()" style="margin-top: 15px;">Edit Information</button>
+            </div>
+        </div>
+
+        <div class="chat-container">
+            <div class="chat-header">
+                <div>Vocational Rehabilitation Assistant</div>
+                <div style="font-size: 0.9rem; font-weight: normal; opacity: 0.9;">Powered by Azure AI Foundry</div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <h3>Welcome to your Vocational Rehabilitation Assistant!</h3>
+                    <p>Please fill out your information on the left to get started with personalized career guidance.</p>
+                </div>
+            </div>
+
+            <div class="chat-input">
+                <div class="input-group">
+                    <input type="text" id="messageInput" placeholder="Type your message..." disabled>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSession = null;
+        let userDemographics = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageInput = document.getElementById('messageInput');
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+            // Setup demographics form
+            document.getElementById('demographicsForm').addEventListener('submit', handleDemographicsSubmit);
+        });
+
+        async function handleDemographicsSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const functionalLimitations = Array.from(document.querySelectorAll('input[name="functionalLimitations"]:checked')).map(cb => cb.value);
+            const relevantCodes = formData.get('relevantCodes') ? formData.get('relevantCodes').split(',').map(code => code.trim()) : [];
+
+            userDemographics = {
+                name: formData.get('name'),
+                age: formData.get('age') ? parseInt(formData.get('age')) : null,
+                gender: formData.get('gender'),
+                location: formData.get('location'),
+                education: formData.get('education'),
+                employmentStatus: formData.get('employment'),
+                vocationalGoals: formData.get('vocationalGoals'),
+                functionalLimitations: functionalLimitations,
+                relevantCodes: relevantCodes
+            };
+
+            try {
+                // Create chat session
+                const sessionResponse = await fetch('/api/chat/session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!sessionResponse.ok) {
+                    throw new Error('Failed to create chat session');
+                }
+
+                currentSession = await sessionResponse.json();
+
+                // Update demographics - this will automatically get agent response
+                showDemographicsCard();
+                clearWelcomeMessage();
+                
+                // Show loading message
+                displayLoadingMessage();
+                
+                const demographicsResponse = await fetch(`/api/chat/session/${currentSession.id}/demographics`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(userDemographics)
+                });
+
+                if (!demographicsResponse.ok) {
+                    throw new Error('Failed to update demographics');
+                }
+
+                // Remove loading message and load the actual messages (including agent's initial response)
+                removeLoadingMessage();
+                await loadMessages();
+                
+                // Enable chat for further conversation
+                enableChat();
+
+            } catch (error) {
+                console.error('Error setting up chat:', error);
+                alert('Failed to start chat. Please try again.');
+            }
+        }
+
+        function showDemographicsCard() {
+            document.getElementById('demographicsForm').style.display = 'none';
+            document.getElementById('demographicsCard').style.display = 'block';
+            
+            const infoDiv = document.getElementById('demographicsInfo');
+            infoDiv.innerHTML = `
+                <div class="info-item">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value">${userDemographics.name}</span>
+                </div>
+                ${userDemographics.age ? `<div class="info-item">
+                    <span class="info-label">Age:</span>
+                    <span class="info-value">${userDemographics.age}</span>
+                </div>` : ''}
+                ${userDemographics.location ? `<div class="info-item">
+                    <span class="info-label">Location:</span>
+                    <span class="info-value">${userDemographics.location}</span>
+                </div>` : ''}
+                <div class="info-item">
+                    <span class="info-label">Goals:</span>
+                    <span class="info-value">${userDemographics.vocationalGoals}</span>
+                </div>
+                ${userDemographics.functionalLimitations.length > 0 ? `<div class="info-item">
+                    <span class="info-label">Considerations:</span>
+                    <span class="info-value">${userDemographics.functionalLimitations.join(', ')}</span>
+                </div>` : ''}
+            `;
+        }
+
+        function editDemographics() {
+            document.getElementById('demographicsCard').style.display = 'none';
+            document.getElementById('demographicsForm').style.display = 'block';
+        }
+
+        function clearWelcomeMessage() {
+            document.getElementById('chatMessages').innerHTML = '';
+        }
+
+        function displayLoadingMessage() {
+            const chatMessages = document.getElementById('chatMessages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message ai-message';
+            loadingDiv.id = 'loading-message';
+            loadingDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-text">Analyzing your information and preparing personalized guidance...</div>
+                    <div class="message-time">${new Date().toLocaleTimeString()}</div>
+                </div>
+            `;
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loadingMsg = document.getElementById('loading-message');
+            if (loadingMsg) {
+                loadingMsg.remove();
+            }
+        }
+
+        function enableChat() {
+            document.getElementById('messageInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+        }
+
+        async function loadMessages() {
+            if (!currentSession) return;
+
+            try {
+                const response = await fetch(`/api/chat/session/${currentSession.id}/messages`);
+                if (!response.ok) {
+                    throw new Error('Failed to load messages');
+                }
+
+                const messages = await response.json();
+                messages.forEach(message => displayMessage(message));
+            } catch (error) {
+                console.error('Error loading messages:', error);
+            }
+        }
+
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message || !currentSession) return;
+
+            messageInput.value = '';
+            document.getElementById('sendBtn').disabled = true;
+
+            try {
+                const response = await fetch(`/api/chat/session/${currentSession.id}/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to send message');
+                }
+
+                // Display user message
+                displayMessage({
+                    content: message,
+                    isFromUser: true,
+                    timestamp: new Date().toISOString()
+                });
+
+                // Get and display AI response
+                const aiMessage = await response.json();
+                displayMessage(aiMessage);
+
+            } catch (error) {
+                console.error('Error sending message:', error);
+                displayMessage({
+                    content: 'Sorry, there was an error sending your message. Please try again.',
+                    isFromUser: false,
+                    timestamp: new Date().toISOString()
+                });
+            } finally {
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        function displayMessage(message) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${message.isFromUser ? 'user' : 'ai'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = message.isFromUser ? (userDemographics?.name?.[0] || 'U') : 'AI';
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            
+            // Create message text with proper formatting
+            const messageText = document.createElement('div');
+            messageText.className = 'message-text';
+            messageText.textContent = message.content;
+            
+            content.appendChild(messageText);
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>

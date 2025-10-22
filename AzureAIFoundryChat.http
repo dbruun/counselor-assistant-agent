@@ -1,0 +1,52 @@
+@AzureAIFoundryChat_HostAddress = http://localhost:5051
+
+### Create a new chat session
+POST {{AzureAIFoundryChat_HostAddress}}/api/chat/session
+Content-Type: application/json
+
+###
+
+### Get session
+GET {{AzureAIFoundryChat_HostAddress}}/api/chat/session/YOUR_SESSION_ID
+Accept: application/json
+
+###
+
+### Update demographics
+POST {{AzureAIFoundryChat_HostAddress}}/api/chat/session/YOUR_SESSION_ID/demographics
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "age": 35,
+  "gender": "male",
+  "location": "Seattle, WA",
+  "education": "bachelors",
+  "employmentStatus": "seeking",
+  "vocationalGoals": "Transition into software development",
+  "functionalLimitations": ["mobility"],
+  "relevantCodes": []
+}
+
+###
+
+### Send message
+POST {{AzureAIFoundryChat_HostAddress}}/api/chat/session/YOUR_SESSION_ID/message
+Content-Type: application/json
+
+{
+  "message": "What skills do I need to become a software developer?"
+}
+
+###
+
+### Get all messages
+GET {{AzureAIFoundryChat_HostAddress}}/api/chat/session/YOUR_SESSION_ID/messages
+Accept: application/json
+
+###
+
+### Delete session
+DELETE {{AzureAIFoundryChat_HostAddress}}/api/chat/session/YOUR_SESSION_ID
+
+###
