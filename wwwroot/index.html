@@ -13,7 +13,7 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #002868 0%, #ffffff 50%, #BF0A30 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -124,7 +124,7 @@
         }
 
         .chat-header {
-            background: #667eea;
+            background: #002868;
             color: white;
             padding: 20px 30px;
             font-size: 1.2rem;
@@ -258,6 +258,26 @@
             background: #667eea;
         }
 
+        .thinking-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% {
+                content: '';
+            }
+            40% {
+                content: '.';
+            }
+            60% {
+                content: '..';
+            }
+            80%, 100% {
+                content: '...';
+            }
+        }
+
         .chat-input {
             padding: 20px;
             border-top: 1px solid #e1e5e9;
@@ -331,15 +351,28 @@
         .demographics-info .info-item {
             display: flex;
             justify-content: space-between;
+            gap: 10px;
+            align-items: flex-start;
         }
 
         .demographics-info .info-label {
             font-weight: 600;
             color: #555;
+            flex-shrink: 0;
         }
 
         .demographics-info .info-value {
             color: #333;
+            text-align: right;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 65%;
+        }
+
+        .demographics-info .info-value.full-width {
+            text-align: left;
+            max-width: 100%;
+            margin-top: 5px;
         }
 
         @media (max-width: 768px) {
@@ -595,13 +628,13 @@
                     <span class="info-label">Location:</span>
                     <span class="info-value">${userDemographics.location}</span>
                 </div>` : ''}
-                <div class="info-item">
+                <div class="info-item" style="flex-direction: column; align-items: flex-start;">
                     <span class="info-label">Goals:</span>
-                    <span class="info-value">${userDemographics.vocationalGoals}</span>
+                    <span class="info-value full-width">${userDemographics.vocationalGoals}</span>
                 </div>
-                ${userDemographics.functionalLimitations.length > 0 ? `<div class="info-item">
+                ${userDemographics.functionalLimitations.length > 0 ? `<div class="info-item" style="flex-direction: column; align-items: flex-start;">
                     <span class="info-label">Considerations:</span>
-                    <span class="info-value">${userDemographics.functionalLimitations.join(', ')}</span>
+                    <span class="info-value full-width">${userDemographics.functionalLimitations.join(', ')}</span>
                 </div>` : ''}
             `;
         }
@@ -638,6 +671,30 @@
             }
         }
 
+        function displayThinkingMessage() {
+            const chatMessages = document.getElementById('chatMessages');
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'message ai';
+            thinkingDiv.id = 'thinking-message';
+            thinkingDiv.innerHTML = `
+                <div class="message-avatar">AI</div>
+                <div class="message-content">
+                    <div class="message-text">
+                        <span class="thinking-dots">Thinking</span>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(thinkingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeThinkingMessage() {
+            const thinkingMsg = document.getElementById('thinking-message');
+            if (thinkingMsg) {
+                thinkingMsg.remove();
+            }
+        }
+
         function enableChat() {
             document.getElementById('messageInput').disabled = false;
             document.getElementById('sendBtn').disabled = false;
@@ -668,6 +725,16 @@
             messageInput.value = '';
             document.getElementById('sendBtn').disabled = true;
 
+            // Display user message immediately
+            displayMessage({
+                content: message,
+                isFromUser: true,
+                timestamp: new Date().toISOString()
+            });
+
+            // Show loading indicator
+            displayThinkingMessage();
+
             try {
                 const response = await fetch(`/api/chat/session/${currentSession.id}/message`, {
                     method: 'POST',
@@ -681,12 +748,8 @@
                     throw new Error('Failed to send message');
                 }
 
-                // Display user message
-                displayMessage({
-                    content: message,
-                    isFromUser: true,
-                    timestamp: new Date().toISOString()
-                });
+                // Remove loading indicator
+                removeThinkingMessage();
 
                 // Get and display AI response
                 const aiMessage = await response.json();
@@ -694,6 +757,7 @@
 
             } catch (error) {
                 console.error('Error sending message:', error);
+                removeThinkingMessage();
                 displayMessage({
                     content: 'Sorry, there was an error sending your message. Please try again.',
                     isFromUser: false,
